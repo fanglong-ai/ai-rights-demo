@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI权益积分平台 - 技术原型</title>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7f9;
+      --surface: #ffffff;
+      --surface-2: #eef2f4;
+      --text: #182126;
+      --muted: #64727b;
+      --line: #dbe2e6;
+      --primary: #176b5b;
+      --primary-soft: #e3f2ee;
+      --accent: #d88a22;
+      --accent-soft: #fff2dc;
+      --danger: #b34242;
+      --danger-soft: #fbe9e9;
+      --info: #25629b;
+      --info-soft: #e7f0f8;
+      --shadow: 0 10px 28px rgba(27, 45, 54, .08);
+      --radius: 7px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; font-size: 14px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0, 1fr); }
+    .sidebar { background: #142923; color: #eef7f4; padding: 22px 14px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; }
+    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; background: #d7efe8; color: #124d42; border-radius: 6px; }
+    .brand strong { display: block; font-size: 15px; }
+    .brand small { color: #a9beb8; }
+    .nav { display: grid; gap: 5px; }
+    .nav button { border: 0; color: #c8d8d3; background: transparent; min-height: 42px; padding: 0 12px; border-radius: 6px; display: flex; align-items: center; gap: 10px; text-align: left; }
+    .nav button:hover, .nav button.active { background: #24443b; color: white; }
+    .nav svg { width: 17px; }
+    .sidebar-footer { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid #315047; color: #9fb6af; font-size: 12px; line-height: 1.7; }
+    .main { min-width: 0; }
+    .topbar { height: 68px; background: rgba(255,255,255,.94); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; position: sticky; top: 0; z-index: 5; backdrop-filter: blur(8px); }
+    .topbar h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .mode { color: var(--primary); background: var(--primary-soft); padding: 6px 10px; border-radius: 99px; font-size: 12px; }
+    .content { max-width: 1320px; padding: 24px 28px 48px; margin: 0 auto; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .toolbar h2 { margin: 0 0 5px; font-size: 20px; }
+    .toolbar p { margin: 0; color: var(--muted); }
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { min-height: 36px; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 6px; padding: 0 13px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .btn:hover { border-color: #aebbc2; background: #fafbfc; }
+    .btn-primary { background: var(--primary); color: white; border-color: var(--primary); }
+    .btn-primary:hover { background: #105849; border-color: #105849; }
+    .btn-danger { color: var(--danger); border-color: #e3bcbc; }
+    .btn-small { min-height: 30px; padding: 0 10px; font-size: 12px; }
+    .btn svg { width: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 15px 16px; }
+    .stat-label { color: var(--muted); margin-bottom: 7px; display: flex; align-items: center; justify-content: space-between; }
+    .stat-value { font-size: 24px; font-weight: 600; }
+    .stat-note { color: var(--muted); font-size: 12px; margin-top: 5px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, .6fr); gap: 16px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .panel-head { padding: 15px 17px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .panel-head h3 { margin: 0; font-size: 15px; }
+    .panel-body { padding: 17px; }
+    .catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .product { border: 1px solid var(--line); border-radius: var(--radius); padding: 15px; display: flex; flex-direction: column; min-height: 200px; }
+    .product-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .product-icon { width: 38px; height: 38px; border-radius: 6px; display: grid; place-items: center; color: var(--info); background: var(--info-soft); }
+    .product-icon svg { width: 20px; }
+    .mall-hero, .mall-categories, .mall-notice, .life-hero, .life-categories { display: none; }
+    .life-hero { background: linear-gradient(135deg, #8a4b25, #b96b32); color: #fff; border-radius: 8px; padding: 20px 18px; margin-bottom: 14px; }
+    .life-hero h3 { margin: 0; font-size: 20px; }
+    .life-hero p { color: #f8dfc9; margin: 7px 0 0; line-height: 1.6; font-size: 12px; }
+    .life-balance { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 17px; }
+    .life-balance small { display: block; color: #f3d4ba; font-size: 11px; }
+    .life-balance strong { display: block; font-size: 28px; margin-top: 2px; }
+    .life-hero .btn { background: rgba(255,255,255,.13); color: #fff; border-color: rgba(255,255,255,.35); }
+    .life-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+    .life-categories { grid-template-columns: repeat(4,1fr); gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 8px; margin-bottom: 14px; }
+    .life-category { border: 0; background: transparent; color: var(--muted); display: grid; justify-items: center; gap: 6px; font-size: 11px; }
+    .life-category-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #fff0e4; color: #a85a24; }
+    .life-category:nth-child(2) .life-category-icon { background: #fff7dd; color: #a67816; }
+    .life-category:nth-child(3) .life-category-icon { background: #e9f3ef; color: var(--primary); }
+    .life-category:nth-child(4) .life-category-icon { background: #e9f1f9; color: var(--info); }
+    .life-category svg { width: 19px; }
+    .coupon-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .coupon { border: 1px solid var(--line); border-radius: var(--radius); padding: 15px; background: var(--surface); }
+    .coupon-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .coupon-logo { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: #fff0e4; color: #a85a24; }
+    .coupon h4 { margin: 12px 0 5px; font-size: 15px; }
+    .coupon p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .coupon-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; }
+    .coupon-price { color: #a85a24; font-weight: 600; }
+    .merchant-note { border-left: 3px solid #b96b32; background: #fff3e8; color: #76502f; padding: 11px 13px; margin-top: 14px; line-height: 1.6; }
+    .life-orders { display: grid; gap: 9px; }
+    .life-order { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 0; }
+    .life-order:last-child { border-bottom: 0; }
+    .life-order strong, .life-order small { display: block; }
+    .life-order small { color: var(--muted); margin-top: 4px; }
+    .life-order-actions { display: flex; align-items: center; gap: 8px; }
+    .merchant-hero { background: #214c45; color: #fff; border-radius: 8px; padding: 19px; margin-bottom: 16px; }
+    .merchant-hero h3 { margin: 0; font-size: 20px; }
+    .merchant-hero p { margin: 7px 0 0; color: #c8dfd8; line-height: 1.6; font-size: 12px; }
+    .merchant-hero-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
+    .merchant-hero-row strong { display: block; font-size: 25px; }
+    .merchant-hero-row small { color: #bdd6cf; }
+    .merchant-panel-note { display: grid; gap: 10px; }
+    .merchant-rule { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .merchant-rule:last-child { border-bottom: 0; }
+    .merchant-rule span { color: var(--muted); }
+    .merchant-rule strong { text-align: right; }
+    .merchant-event { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+    .merchant-event:last-child { border-bottom: 0; }
+    .merchant-event strong, .merchant-event small { display: block; }
+    .merchant-event small { color: var(--muted); margin-top: 4px; }
+    .tag { display: inline-flex; align-items: center; min-height: 23px; padding: 0 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-size: 11px; }
+    .tag.success { background: var(--primary-soft); color: var(--primary); }
+    .tag.warn { background: var(--accent-soft); color: #945b0e; }
+    .tag.danger { background: var(--danger-soft); color: var(--danger); }
+    .product h4 { margin: 12px 0 5px; font-size: 15px; }
+    .product p { color: var(--muted); margin: 0; line-height: 1.6; font-size: 13px; }
+    .product-bottom { margin-top: auto; padding-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .price { font-weight: 600; color: var(--primary); }
+    .account-box { background: #f8fafb; border: 1px solid var(--line); padding: 13px; border-radius: 6px; margin-bottom: 14px; }
+    .account-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+    .account-row span:first-child { color: var(--muted); }
+    .timeline { display: grid; gap: 0; }
+    .timeline-item { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 10px; min-height: 58px; }
+    .timeline-mark { position: relative; display: flex; justify-content: center; }
+    .timeline-mark::after { content: ""; position: absolute; top: 19px; bottom: -2px; width: 1px; background: var(--line); }
+    .timeline-item:last-child .timeline-mark::after { display: none; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: #b7c3c8; z-index: 1; }
+    .dot.ok { background: var(--primary); }
+    .timeline-content strong { font-weight: 500; display: block; }
+    .timeline-content small { color: var(--muted); line-height: 1.5; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 11px 12px; vertical-align: middle; white-space: nowrap; }
+    th { background: #f8fafb; color: var(--muted); font-size: 12px; font-weight: 500; }
+    td { font-size: 13px; }
+    tr:last-child td { border-bottom: 0; }
+    .status { display: inline-flex; align-items: center; gap: 5px; }
+    .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9cabb2; }
+    .status.pending::before { background: var(--accent); }
+    .status.success::before { background: var(--primary); }
+    .status.failed::before { background: var(--danger); }
+    .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
+    .empty svg { width: 34px; margin-bottom: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+    input, select { width: 100%; min-height: 38px; border: 1px solid var(--line); border-radius: 6px; padding: 0 10px; background: white; color: var(--text); outline: none; }
+    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .callout { border-left: 3px solid var(--info); background: var(--info-soft); color: #274d69; padding: 11px 13px; margin-top: 14px; line-height: 1.6; }
+    .callout.warn { border-color: var(--accent); background: var(--accent-soft); color: #76501a; }
+    .ledger { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+    .ledger-item { padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .ledger-item strong { display: block; font-size: 19px; margin-top: 6px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(10, 24, 29, .54); z-index: 20; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(560px, 100%); max-height: 90vh; overflow: auto; background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); }
+    .modal-head { padding: 17px 19px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+    .modal-head h3 { margin: 0; font-size: 17px; }
+    .icon-btn { width: 34px; height: 34px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; border-radius: 5px; }
+    .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+    .icon-btn svg { width: 18px; }
+    .modal-body { padding: 19px; }
+    .modal-foot { border-top: 1px solid var(--line); padding: 14px 19px; display: flex; justify-content: flex-end; gap: 8px; }
+    .stepper { display: flex; align-items: center; margin-bottom: 18px; }
+    .step { flex: 1; display: flex; align-items: center; color: var(--muted); font-size: 12px; }
+    .step::after { content: ""; height: 1px; background: var(--line); flex: 1; margin: 0 8px; }
+    .step:last-child::after { display: none; }
+    .step b { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); display: inline-grid; place-items: center; margin-right: 6px; }
+    .step.active { color: var(--primary); }
+    .step.active b { background: var(--primary); color: white; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 40; background: #142923; color: white; padding: 12px 15px; border-radius: 6px; box-shadow: var(--shadow); display: none; max-width: 360px; }
+    .toast.show { display: block; animation: toast-in .18s ease-out; }
+    @keyframes toast-in { from { transform: translateY(8px); opacity: 0; } }
+    .mini-header, .mobile-nav { display: none; }
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .topbar { display: none; }
+      .mini-header { height: 56px; display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; padding: 0 12px; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 8; backdrop-filter: blur(10px); }
+      .mini-header-title { text-align: center; font-size: 16px; font-weight: 600; }
+      .mini-header-back { display: flex; align-items: center; color: var(--text); }
+      .mini-header-back svg { width: 20px; }
+      .mini-capsule { justify-self: end; width: 65px; height: 30px; border: 1px solid #d5dade; border-radius: 18px; display: flex; align-items: center; justify-content: space-evenly; color: #313b40; background: rgba(255,255,255,.8); }
+      .mini-capsule svg { width: 15px; }
+      .mini-capsule span { width: 1px; height: 16px; background: #dde2e5; }
+      .mobile-nav { display: grid; grid-template-columns: repeat(6, 1fr); background: rgba(255,255,255,.97); border-top: 1px solid var(--line); padding: 6px 2px max(6px, env(safe-area-inset-bottom)); position: fixed; inset: auto 0 0; z-index: 12; box-shadow: 0 -8px 20px rgba(30,50,60,.06); }
+      .mobile-nav button { min-height: 50px; border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; }
+      .mobile-nav button svg { width: 20px; height: 20px; }
+      .mobile-nav button.active { color: var(--primary); }
+      .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+      .content { padding-bottom: 92px; }
+    }
+    @media (max-width: 640px) {
+      body { background: #f4f6f7; }
+      .content { padding: 15px 12px 92px; }
+      #view-user .toolbar { display: block; margin-bottom: 10px; }
+      #view-user .toolbar > div:first-child { display: none; }
+      #view-user .toolbar-actions { display: block; }
+      #view-user .toolbar-actions::before { content: "演示身份"; display: block; color: var(--muted); font-size: 11px; margin: 0 0 5px 2px; }
+      #view-user.active { display: flex; flex-direction: column; }
+      #view-user .mall-hero { order: 1; }
+      #view-user .mall-notice { order: 2; }
+      #view-user .mall-categories { order: 3; }
+      #view-user .toolbar { order: 4; }
+      #view-user > .stats { order: 5; }
+      #view-user > .grid-2 { order: 6; }
+      .toolbar { display: grid; gap: 12px; margin-bottom: 14px; }
+      .toolbar h2 { font-size: 19px; }
+      .toolbar p { font-size: 12px; line-height: 1.6; }
+      .toolbar-actions, .toolbar-actions select { width: 100%; }
+      #view-user > .stats { display: none; }
+      .stats { gap: 9px; margin-bottom: 12px; }
+      .stat { padding: 13px; min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; }
+      .stat-label { font-size: 12px; }
+      .stat-value { font-size: 22px; }
+      .stat-note { line-height: 1.45; }
+      .catalog, .ledger, .form-grid { grid-template-columns: 1fr; }
+      .coupon-grid { grid-template-columns: 1fr; }
+      .panel { border-radius: 7px; }
+      .panel-head { padding: 14px; }
+      .panel-body { padding: 12px; }
+      .catalog { gap: 10px; }
+      .product { min-height: 190px; padding: 0; background: #fff; overflow: hidden; }
+      .product-top { min-height: 74px; padding: 14px; align-items: center; background: #eef6f3; }
+      .product:nth-child(2) .product-top { background: #eef4fa; }
+      .product:nth-child(3) .product-top { background: #fff3e4; }
+      .product:nth-child(4) .product-top { background: #f1eff8; }
+      .product-icon { width: 46px; height: 46px; background: rgba(255,255,255,.88); }
+      .product-icon svg { width: 23px; height: 23px; }
+      .product h4, .product > p, .product-bottom { margin-left: 14px; margin-right: 14px; }
+      .product h4 { font-size: 16px; }
+      .product > p { font-size: 12px; }
+      .product-bottom { padding-bottom: 14px; }
+      .product-bottom .btn { min-height: 34px; }
+      .grid-2 { gap: 12px; }
+      th, td { padding: 10px; }
+      .modal-backdrop { padding: 0; align-items: flex-end; }
+      .modal { width: 100%; max-height: 92vh; border-radius: 12px 12px 0 0; }
+      .stepper { overflow: hidden; }
+      .step { min-width: 0; font-size: 11px; }
+      .mall-hero { display: block; background: #153e35; color: #fff; border-radius: 8px; padding: 18px 17px 16px; margin-bottom: 11px; position: relative; overflow: hidden; }
+      .life-hero { display: block; }
+      .life-categories { display: grid; }
+      .mall-hero::after { content: "AI"; position: absolute; right: 12px; top: 2px; font-size: 74px; font-weight: 700; color: rgba(255,255,255,.06); }
+      .mall-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; z-index: 1; }
+      .mall-hero-label { color: #d4e8e2; font-size: 18px; font-weight: 600; max-width: 260px; line-height: 1.45; }
+      .mall-hero-copy { color: #aecbc3; font-size: 11px; margin-top: 5px; max-width: 270px; line-height: 1.6; }
+      .mall-points { font-size: 30px; font-weight: 600; margin-top: 3px; }
+      .mall-points small { font-size: 13px; font-weight: 400; color: #c6ddd6; }
+      .mall-detail-btn { min-height: 32px; border: 1px solid rgba(255,255,255,.32); background: rgba(255,255,255,.08); color: #fff; border-radius: 17px; padding: 0 12px; }
+      .mall-balance { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 14px; position: relative; z-index: 1; }
+      .mall-balance-caption { color: #a9c7bf; font-size: 11px; }
+      .mall-hero-metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 13px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.13); position: relative; z-index: 1; }
+      .mall-hero-metrics div { border-left: 1px solid rgba(255,255,255,.17); padding-left: 10px; }
+      .mall-hero-metrics div:first-child { border-left: 0; padding-left: 0; }
+      .mall-hero-metrics span { display: block; color: #bcd1cb; font-size: 11px; margin-bottom: 3px; }
+      .mall-hero-metrics strong { font-size: 14px; font-weight: 500; }
+      .mall-notice { display: grid; grid-template-columns: repeat(3,1fr); min-height: 54px; background: #fff8eb; color: #79531b; border: 1px solid #f2dfba; border-radius: 7px; padding: 9px 8px; margin-bottom: 11px; font-size: 11px; }
+      .mall-notice span { display: flex; align-items: center; justify-content: center; gap: 5px; border-left: 1px solid #ecd7ae; text-align: center; }
+      .mall-notice span:first-child { border-left: 0; }
+      .mall-notice b { width: 19px; height: 19px; border-radius: 50%; display: inline-grid; place-items: center; background: #d88a22; color: #fff; font-size: 10px; }
+      .mall-categories { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 13px 8px; margin-bottom: 11px; }
+      .mall-category { border: 0; background: transparent; color: var(--muted); display: grid; justify-items: center; gap: 6px; font-size: 11px; }
+      .mall-category-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #e8f3ef; color: var(--primary); }
+      .mall-category:nth-child(2) .mall-category-icon { background: #e9f1f9; color: var(--info); }
+      .mall-category:nth-child(3) .mall-category-icon { background: #fff0dd; color: #a86512; }
+      .mall-category:nth-child(4) .mall-category-icon { background: #eeebf7; color: #66549a; }
+      .mall-category svg { width: 19px; }
+      #view-user .panel-head h3::before { content: "热兑 · "; color: var(--accent); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><i data-lucide="sparkles"></i></div>
+        <div><strong>AI权益平台</strong><small>技术原型 v0.1</small></div>
+      </div>
+      <nav class="nav" id="desktopNav">
+        <button class="active" data-view="user"><i data-lucide="shopping-bag"></i>用户兑换</button>
+        <button data-view="local"><i data-lucide="utensils"></i>本地生活</button>
+        <button data-view="merchant"><i data-lucide="store"></i>商家端</button>
+        <button data-view="operations"><i data-lucide="clipboard-list"></i>运营订单</button>
+        <button data-view="vendor"><i data-lucide="building-2"></i>厂商模拟器</button>
+        <button data-view="ledger"><i data-lucide="landmark"></i>账本与结算</button>
+      </nav>
+      <div class="sidebar-footer">演示数据仅保存在当前浏览器。<br>可随时重置并重新跑流程。</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1 id="pageTitle">用户兑换</h1>
+        <div class="topbar-actions"><span class="mode">模拟环境</span><button class="btn btn-danger btn-small" id="resetBtn"><i data-lucide="rotate-ccw"></i>重置演示</button></div>
+      </header>
+      <header class="mini-header">
+        <div class="mini-header-back"><i data-lucide="chevron-left" aria-hidden="true"></i></div>
+        <div class="mini-header-title" id="miniTitle">AI积分权益商城</div>
+        <div class="mini-capsule" aria-label="小程序菜单"><i data-lucide="ellipsis" aria-hidden="true"></i><span></span><i data-lucide="circle" aria-hidden="true"></i></div>
+      </header>
+      <nav class="mobile-nav" id="mobileNav">
+        <button class="active" data-view="user"><i data-lucide="store"></i><span>权益商城</span></button>
+        <button data-view="local"><i data-lucide="utensils"></i><span>本地生活</span></button>
+        <button data-view="merchant"><i data-lucide="store"></i><span>商家端</span></button>
+        <button data-view="operations"><i data-lucide="receipt-text"></i><span>我的订单</span></button>
+        <button data-view="vendor"><i data-lucide="building-2"></i><span>厂商处理</span></button>
+        <button data-view="ledger"><i data-lucide="wallet-cards"></i><span>账本结算</span></button>
+      </nav>
+
+      <div class="content">
+        <section class="view active" id="view-user">
+          <div class="toolbar">
+            <div><h2>AI权益商城</h2><p>体验积分冻结、资格判断、权益发放和失败退款。</p></div>
+            <div class="toolbar-actions">
+              <select id="demoUser" aria-label="选择演示用户">
+                <option value="new">方龙｜新用户</option>
+                <option value="old">陈晓｜已付费老用户</option>
+              </select>
+            </div>
+          </div>
+          <div class="mall-hero">
+            <div class="mall-hero-top">
+              <div><div class="mall-hero-label">消费得积分，兑换AI会员和Token额度</div><div class="mall-hero-copy">办公、绘图、视频、Agent等热门AI工具权益，兑换后直充或激活到账。</div></div>
+            </div>
+            <div class="mall-balance"><div><div class="mall-balance-caption">我的可用积分</div><div class="mall-points"><span id="mobileAvailablePoints">1,200</span> <small>积分</small></div></div><button class="mall-detail-btn" type="button" onclick="switchView('ledger')">积分明细</button></div>
+            <div class="mall-hero-metrics">
+              <div><span>冻结中</span><strong id="mobileFrozenPoints">0积分</strong></div>
+              <div><span>已激活</span><strong id="mobileActivatedCount">0项</strong></div>
+              <div><span>累计节省</span><strong id="mobileSavedAmount">¥0.00</strong></div>
+            </div>
+          </div>
+          <div class="mall-notice"><span><b>1</b>消费攒积分</span><span><b>2</b>选择AI权益</span><span><b>3</b>绑定账号到账</span></div>
+          <div class="mall-categories" aria-label="权益分类">
+            <button class="mall-category" type="button" onclick="focusProduct('ai-office-trial')"><span class="mall-category-icon"><i data-lucide="briefcase-business"></i></span><span>AI办公</span></button>
+            <button class="mall-category" type="button" onclick="focusProduct('image-credits')"><span class="mall-category-icon"><i data-lucide="palette"></i></span><span>创作工具</span></button>
+            <button class="mall-category" type="button" onclick="focusProduct('agent-monthly')"><span class="mall-category-icon"><i data-lucide="bot"></i></span><span>Agent</span></button>
+            <button class="mall-category" type="button" onclick="focusProduct('token-recharge')"><span class="mall-category-icon"><i data-lucide="gauge"></i></span><span>Token充值</span></button>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">可用积分<i data-lucide="coins"></i></div><div class="stat-value" id="availablePoints">1,200</div><div class="stat-note">可用于兑换AI数字权益</div></div>
+            <div class="stat"><div class="stat-label">冻结积分<i data-lucide="lock-keyhole"></i></div><div class="stat-value" id="frozenPoints">0</div><div class="stat-note">处理中订单暂时冻结</div></div>
+            <div class="stat"><div class="stat-label">已激活权益<i data-lucide="badge-check"></i></div><div class="stat-value" id="activatedCount">0</div><div class="stat-note">厂商已确认到账</div></div>
+            <div class="stat"><div class="stat-label">累计节省<i data-lucide="piggy-bank"></i></div><div class="stat-value" id="savedAmount">¥0</div><div class="stat-note">按权益参考价计算</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3>可兑换权益</h3><span class="tag">4个模拟SKU</span></div>
+              <div class="panel-body"><div class="catalog" id="catalog"></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>账号与最近进度</h3><span class="tag success" id="userTypeTag">新用户</span></div>
+              <div class="panel-body">
+                <div class="account-box" id="accountBox"></div>
+                <div class="timeline" id="userTimeline"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-local">
+          <div class="toolbar">
+            <div><h2>本地生活</h2><p>用积分兑换餐饮和生活优惠券，商家核销后进入结算。</p></div>
+            <div class="toolbar-actions"><span class="tag warn">消费得积分 · 到店享优惠</span></div>
+          </div>
+          <div class="life-hero">
+            <h3>积分换好券，到店吃得更划算</h3>
+            <p>AI权益消费产生积分，也可以在本地商家消费后返积分。平台用积分连接用户与商家。</p>
+            <div class="life-balance"><div><small>当前可用积分</small><strong id="lifeAvailablePoints">1,200</strong></div><button class="btn" type="button" onclick="switchView('ledger')">查看积分明细</button></div>
+            <div class="life-hero-actions"><button class="btn" type="button" onclick="openPurchaseModal()"><i data-lucide="scan-line"></i>模拟到店消费得积分</button></div>
+          </div>
+          <div class="life-categories" aria-label="本地生活分类">
+            <button class="life-category" type="button" onclick="focusCoupon('coffee-coupon')"><span class="life-category-icon"><i data-lucide="coffee"></i></span><span>咖啡饮品</span></button>
+            <button class="life-category" type="button" onclick="focusCoupon('meal-coupon')"><span class="life-category-icon"><i data-lucide="utensils"></i></span><span>餐饮美食</span></button>
+            <button class="life-category" type="button" onclick="focusCoupon('fitness-coupon')"><span class="life-category-icon"><i data-lucide="dumbbell"></i></span><span>运动健身</span></button>
+            <button class="life-category" type="button" onclick="focusCoupon('carwash-coupon')"><span class="life-category-icon"><i data-lucide="car-front"></i></span><span>汽车服务</span></button>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">可用积分<i data-lucide="coins"></i></div><div class="stat-value" id="lifePointsStat">1,200</div><div class="stat-note">可兑换本地生活券</div></div>
+            <div class="stat"><div class="stat-label">我的优惠券<i data-lucide="ticket"></i></div><div class="stat-value" id="lifeCouponCount">0</div><div class="stat-note">含待使用和已核销</div></div>
+            <div class="stat"><div class="stat-label">已核销<i data-lucide="badge-check"></i></div><div class="stat-value" id="lifeRedeemedCount">0</div><div class="stat-note">商家确认使用</div></div>
+            <div class="stat"><div class="stat-label">商家待结算<i data-lucide="store"></i></div><div class="stat-value" id="merchantPayable">¥0</div><div class="stat-note">按有效核销计提</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3>附近商家优惠券</h3><span class="tag">4个模拟商户</span></div>
+              <div class="panel-body"><div class="coupon-grid" id="couponCatalog"></div><div class="merchant-note">商家只为有效核销结算，平台可按商家预算配置券库存、使用时段和适用门店。</div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>我的本地生活券</h3><span class="tag success" id="lifeOrderTag">0张</span></div>
+              <div class="panel-body"><div class="life-orders" id="lifeOrders"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-merchant">
+          <div class="toolbar">
+            <div><h2>商家端</h2><p>商家看到的是新增客流、真实消费、券核销和待结算，不只是曝光。</p></div>
+            <div class="toolbar-actions"><select id="merchantSelect" aria-label="选择演示商家"><option>小满家常菜</option><option>栖木咖啡</option><option>动起来健身房</option><option>洁车工坊</option></select></div>
+          </div>
+          <div class="merchant-hero">
+            <h3 id="merchantHeroName">小满家常菜</h3>
+            <p>平台把AI权益用户带到店，商家按有效核销和实际消费评估营销效果。</p>
+            <div class="merchant-hero-row"><div><small>本期带来实际消费</small><strong id="merchantSales">¥0.00</strong></div><span class="tag success">按有效结果结算</span></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">有效新客<i data-lucide="user-round-plus"></i></div><div class="stat-value" id="merchantNewCustomers">0</div><div class="stat-note">完成真实消费的演示新客</div></div>
+            <div class="stat"><div class="stat-label">消费笔数<i data-lucide="receipt"></i></div><div class="stat-value" id="merchantOrders">0</div><div class="stat-note">已核验的到店订单</div></div>
+            <div class="stat"><div class="stat-label">优惠券核销<i data-lucide="ticket-check"></i></div><div class="stat-value" id="merchantRedemptions">0</div><div class="stat-note">用户实际到店使用</div></div>
+            <div class="stat"><div class="stat-label">商家待结算<i data-lucide="wallet-cards"></i></div><div class="stat-value" id="merchantDashboardPayable">¥0</div><div class="stat-note">平台按有效核销计提</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3>商家经营明细</h3><span class="tag success">可追踪</span></div>
+              <div class="panel-body" id="merchantEvents"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>本期合作规则</h3><span class="tag">演示配置</span></div>
+              <div class="panel-body merchant-panel-note">
+                <div class="merchant-rule"><span>消费返积分</span><strong>1元 = 1积分</strong></div>
+                <div class="merchant-rule"><span>平台带客方式</span><strong>AI权益用户到店</strong></div>
+                <div class="merchant-rule"><span>优惠券结算</span><strong>有效核销后计提</strong></div>
+                <div class="merchant-rule"><span>商家可得到</span><strong>新客、消费、复购线索</strong></div>
+                <div class="callout">商家不为浏览量付费；只有真实消费和有效核销才进入结算，方便判断活动是否值得继续。</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-operations">
+          <div class="toolbar">
+            <div><h2>运营订单</h2><p>跟踪积分、资格、发货、激活和异常退款状态。</p></div>
+            <div class="toolbar-actions"><button class="btn" id="exportBtn"><i data-lucide="download"></i>导出订单CSV</button></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">全部订单</div><div class="stat-value" id="orderTotal">0</div><div class="stat-note">包含成功与失败</div></div>
+            <div class="stat"><div class="stat-label">待厂商处理</div><div class="stat-value" id="orderPending">0</div><div class="stat-note">已冻结积分</div></div>
+            <div class="stat"><div class="stat-label">激活成功</div><div class="stat-value" id="orderSuccess">0</div><div class="stat-note">可进入厂商结算</div></div>
+            <div class="stat"><div class="stat-label">失败退款</div><div class="stat-value" id="orderFailed">0</div><div class="stat-note">积分自动退回</div></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h3>权益订单明细</h3><span class="tag" id="operationUpdated">实时更新</span></div><div class="table-wrap"><table><thead><tr><th>平台订单</th><th>用户</th><th>权益商品</th><th>用户类型</th><th>积分</th><th>交付方式</th><th>状态</th><th>厂商订单</th><th>操作</th></tr></thead><tbody id="orderTable"></tbody></table></div></div>
+        </section>
+
+        <section class="view" id="view-vendor">
+          <div class="toolbar">
+            <div><h2>厂商模拟器</h2><p>模拟厂商资格校验、兑换码激活、API充值和回调。</p></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3>待处理请求</h3><span class="tag warn" id="vendorPendingTag">0笔</span></div>
+              <div class="table-wrap"><table><thead><tr><th>请求时间</th><th>平台订单</th><th>用户账号</th><th>商品</th><th>资格</th><th>操作</th></tr></thead><tbody id="vendorTable"></tbody></table></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>模拟规则</h3><span class="tag">Vendor Sandbox</span></div>
+              <div class="panel-body">
+                <div class="account-box">
+                  <div class="account-row"><span>新用户体验包</span><strong>仅新用户</strong></div>
+                  <div class="account-row"><span>老客Token充值</span><strong>仅已注册用户</strong></div>
+                  <div class="account-row"><span>激活结算成本</span><strong>¥18-49</strong></div>
+                  <div class="account-row"><span>续费分佣比例</span><strong>20%</strong></div>
+                </div>
+                <div class="callout">批准后，模拟厂商会生成厂商订单号并回调平台；拒绝后，平台自动解冻并退回积分。</div>
+                <div class="callout warn">“模拟超时”用于演示接口暂时无响应。订单不会重复发货，可以稍后再次查询或处理。</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-ledger">
+          <div class="toolbar">
+            <div><h2>账本与结算</h2><p>把积分流水、厂商应付和后续分佣串到同一订单。</p></div>
+            <div class="toolbar-actions"><button class="btn btn-primary" id="renewalBtn"><i data-lucide="badge-dollar-sign"></i>模拟用户后续续费</button></div>
+          </div>
+          <div class="ledger">
+            <div class="ledger-item"><span class="stat-label">厂商应付成本</span><strong id="vendorPayable">¥0.00</strong><div class="stat-note">按激活成功订单计提</div></div>
+            <div class="ledger-item"><span class="stat-label">平台续费佣金</span><strong id="commissionReceivable">¥0.00</strong><div class="stat-note">模拟按净收入20%计提</div></div>
+            <div class="ledger-item"><span class="stat-label">待对账订单</span><strong id="unsettledCount">0</strong><div class="stat-note">尚未执行月度结算</div></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h3>统一账务流水</h3><div class="toolbar-actions"><button class="btn btn-small" id="settleBtn">执行月度结算</button></div></div><div class="table-wrap"><table><thead><tr><th>时间</th><th>流水号</th><th>关联订单</th><th>账本类型</th><th>摘要</th><th>收入</th><th>支出</th><th>状态</th></tr></thead><tbody id="ledgerTable"></tbody></table></div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="redeemModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head"><h3 id="modalTitle">兑换权益</h3><button class="icon-btn" id="closeModal" aria-label="关闭"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <div class="stepper"><div class="step active"><b>1</b>确认商品</div><div class="step"><b>2</b>绑定账号</div><div class="step"><b>3</b>厂商处理</div></div>
+        <div id="modalProduct"></div>
+        <div class="form-grid" style="margin-top:16px">
+          <label>厂商账号手机号<input id="vendorAccount" value="13800138000" inputmode="numeric"></label>
+          <label>演示交付方式<select id="deliveryType"><option value="CODE">兑换码激活</option><option value="API">API账号直充</option></select></label>
+        </div>
+        <div class="callout" id="eligibilityHint">提交后系统将冻结积分，并把资格校验请求发送给模拟厂商。</div>
+      </div>
+      <div class="modal-foot"><button class="btn" id="cancelRedeem">取消</button><button class="btn btn-primary" id="confirmRedeem"><i data-lucide="lock-keyhole"></i>冻结积分并提交</button></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="purchaseModal" role="dialog" aria-modal="true" aria-labelledby="purchaseTitle">
+    <div class="modal">
+      <div class="modal-head"><h3 id="purchaseTitle">模拟到店消费</h3><button class="icon-btn" id="closePurchase" aria-label="关闭"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <div class="stepper"><div class="step active"><b>1</b>填写消费</div><div class="step"><b>2</b>商家核验</div><div class="step"><b>3</b>积分到账</div></div>
+        <div class="form-grid">
+          <label>消费商家<select id="purchaseMerchant"><option>小满家常菜</option><option>栖木咖啡</option><option>动起来健身房</option><option>洁车工坊</option></select></label>
+          <label>实际支付金额<input id="purchaseAmount" type="number" min="1" step="1" value="68"></label>
+        </div>
+        <div class="callout" id="purchaseHint">演示规则：有效支付1元获得1积分，积分到账后可兑换AI权益或本地生活券。</div>
+      </div>
+      <div class="modal-foot"><button class="btn" id="cancelPurchase">取消</button><button class="btn btn-primary" id="confirmPurchase"><i data-lucide="coins"></i>确认消费并到账</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const PRODUCTS = [
+      { id: 'ai-office-trial', name: 'AI办公体验包', vendor: '智效Agent', desc: '7天会员，含文案、PPT与表格助手。', points: 300, reference: 39, cost: 18, eligibility: 'NEW', fulfillment: 'CODE', icon: 'briefcase-business' },
+      { id: 'image-credits', name: 'AI图片创作包', vendor: '像素工坊', desc: '100次高清图片生成额度，30天有效。', points: 480, reference: 69, cost: 32, eligibility: 'ALL', fulfillment: 'API', icon: 'image' },
+      { id: 'agent-monthly', name: '销售Agent月卡', vendor: '增长智能', desc: '销售线索整理与跟进助手30天会员。', points: 680, reference: 99, cost: 49, eligibility: 'ALL', fulfillment: 'CODE', icon: 'bot' },
+      { id: 'token-recharge', name: '老客Token充值包', vendor: '智效Agent', desc: '为已有账号充值100万Token额度。', points: 420, reference: 59, cost: 28, eligibility: 'EXISTING', fulfillment: 'API', icon: 'gauge' }
+    ];
+
+    const LIFE_COUPONS = [
+      { id: 'coffee-coupon', merchant: '栖木咖啡', title: '精品咖啡立减券', desc: '到店消费满30元可用，工作日全天可用。', points: 120, value: 10, icon: 'coffee' },
+      { id: 'meal-coupon', merchant: '小满家常菜', title: '午餐满减券', desc: '满60元减15元，限午餐时段使用。', points: 180, value: 15, icon: 'utensils' },
+      { id: 'fitness-coupon', merchant: '动起来健身房', title: '单次体验券', desc: '首次到店可用，含器械区和团课体验。', points: 260, value: 39, icon: 'dumbbell' },
+      { id: 'carwash-coupon', merchant: '洁车工坊', title: '洗车优惠券', desc: '普通洗车立减20元，每人限用一张。', points: 220, value: 20, icon: 'car-front' }
+    ];
+
+    const USERS = {
+      new: { id: 'U1001', name: '方龙', phone: '138****8000', type: 'NEW_UNREGISTERED', label: '新用户', points: 1200 },
+      old: { id: 'U1002', name: '陈晓', phone: '139****2216', type: 'EXISTING_PAID', label: '已付费老用户', points: 1200 }
+    };
+
+    const DEFAULT_STATE = { selectedUser: 'new', balances: { new: 1200, old: 1200 }, frozen: { new: 0, old: 0 }, orders: [], localLifeOrders: [], localPurchases: [], ledger: [], settled: false };
+    let state = loadState();
+    let selectedProduct = null;
+
+    function loadState() {
+      try { return { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem('aiRightsPrototype') || '{}') }; }
+      catch { return structuredClone(DEFAULT_STATE); }
+    }
+    function saveState() { localStorage.setItem('aiRightsPrototype', JSON.stringify(state)); }
+    function money(n) { return '¥' + Number(n || 0).toFixed(2); }
+    function nowText() { return new Date().toLocaleString('zh-CN', { hour12: false }); }
+    function uid(prefix) { return prefix + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,5).toUpperCase(); }
+    function toast(message) { const el = document.getElementById('toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 2800); }
+    function statusLabel(status) { return ({ PENDING: '待厂商处理', TIMEOUT: '厂商超时', ACTIVATED: '激活成功', FAILED: '失败已退款', SETTLED: '已结算' })[status] || status; }
+    function statusClass(status) { return status === 'ACTIVATED' || status === 'SETTLED' ? 'success' : status === 'FAILED' ? 'failed' : 'pending'; }
+    function eligibilityText(type) { return type === 'NEW' ? '仅新用户' : type === 'EXISTING' ? '仅老用户' : '新老用户均可'; }
+    function currentUser() { return USERS[state.selectedUser]; }
+    function eligible(product, user) {
+      if (product.eligibility === 'ALL') return true;
+      if (product.eligibility === 'NEW') return user.type.startsWith('NEW');
+      if (product.eligibility === 'EXISTING') return user.type.startsWith('EXISTING');
+      return false;
+    }
+
+    function addLedger(orderId, type, summary, income = 0, expense = 0, status = '待结算') {
+      state.ledger.unshift({ id: uid('L'), at: nowText(), orderId, type, summary, income, expense, status });
+    }
+
+    function renderAll() {
+      renderUser(); renderLocalLife(); renderMerchant(); renderOrders(); renderVendor(); renderLedger(); saveState();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderUser() {
+      const user = currentUser();
+      document.getElementById('demoUser').value = state.selectedUser;
+      document.getElementById('availablePoints').textContent = state.balances[state.selectedUser].toLocaleString();
+      document.getElementById('frozenPoints').textContent = state.frozen[state.selectedUser].toLocaleString();
+      const activated = state.orders.filter(o => o.userKey === state.selectedUser && ['ACTIVATED','SETTLED'].includes(o.status));
+      document.getElementById('activatedCount').textContent = activated.length;
+      document.getElementById('savedAmount').textContent = money(activated.reduce((s,o) => s + o.reference, 0));
+      document.getElementById('mobileAvailablePoints').textContent = state.balances[state.selectedUser].toLocaleString();
+      document.getElementById('mobileFrozenPoints').textContent = state.frozen[state.selectedUser].toLocaleString() + '积分';
+      document.getElementById('mobileActivatedCount').textContent = activated.length + '项';
+      document.getElementById('mobileSavedAmount').textContent = money(activated.reduce((s,o) => s + o.reference, 0));
+      document.getElementById('userTypeTag').textContent = user.label;
+      document.getElementById('accountBox').innerHTML = `<div class="account-row"><span>演示用户</span><strong>${user.name}</strong></div><div class="account-row"><span>手机号</span><strong>${user.phone}</strong></div><div class="account-row"><span>厂商识别状态</span><strong>${user.type}</strong></div>`;
+      document.getElementById('catalog').innerHTML = PRODUCTS.map(p => {
+        const ok = eligible(p, user), enough = state.balances[state.selectedUser] >= p.points;
+        return `<article class="product" id="product-${p.id}"><div class="product-top"><div class="product-icon"><i data-lucide="${p.icon}"></i></div><span class="tag ${p.eligibility === 'NEW' ? 'success' : p.eligibility === 'EXISTING' ? 'warn' : ''}">${eligibilityText(p.eligibility)}</span></div><h4>${p.name}</h4><p>${p.desc}</p><p style="margin-top:7px">供应商：${p.vendor}｜${p.fulfillment === 'API' ? 'API直充' : '兑换码'}</p><div class="product-bottom"><span class="price">${p.points}积分</span><button class="btn btn-small ${ok && enough ? 'btn-primary' : ''}" ${enough ? '' : 'disabled'} onclick="openRedeem('${p.id}')">${ok ? '立即兑换' : '尝试兑换'}</button></div></article>`;
+      }).join('');
+      const recent = state.orders.filter(o => o.userKey === state.selectedUser).slice(0,4);
+      document.getElementById('userTimeline').innerHTML = recent.length ? recent.map(o => `<div class="timeline-item"><div class="timeline-mark"><span class="dot ${['ACTIVATED','SETTLED'].includes(o.status) ? 'ok' : ''}"></span></div><div class="timeline-content"><strong>${o.productName} · ${statusLabel(o.status)}</strong><small>${o.createdAt}<br>${o.status === 'FAILED' ? o.failureReason : o.vendorOrder || '等待厂商回调'}</small></div></div>`).join('') : `<div class="empty"><i data-lucide="history"></i><div>还没有兑换记录</div></div>`;
+    }
+
+    function renderLocalLife() {
+      const key = state.selectedUser, orders = state.localLifeOrders || [];
+      const userOrders = orders.filter(o => o.userKey === key);
+      const available = state.balances[key];
+      document.getElementById('lifeAvailablePoints').textContent = available.toLocaleString();
+      document.getElementById('lifePointsStat').textContent = available.toLocaleString();
+      document.getElementById('lifeCouponCount').textContent = userOrders.length;
+      document.getElementById('lifeRedeemedCount').textContent = userOrders.filter(o => o.status === 'REDEEMED').length;
+      const pendingMerchantOrders = orders.filter(o => o.status === 'REDEEMED' && state.ledger.some(l => l.orderId === o.id && l.type === '商家待结算' && l.status === '待结算'));
+      document.getElementById('merchantPayable').textContent = money(pendingMerchantOrders.reduce((sum, o) => sum + o.merchantCost, 0));
+      document.getElementById('lifeOrderTag').textContent = userOrders.length + '张';
+      document.getElementById('couponCatalog').innerHTML = LIFE_COUPONS.map(c => `<article class="coupon" id="${c.id}"><div class="coupon-top"><div class="coupon-logo"><i data-lucide="${c.icon}"></i></div><span class="tag success">到店可用</span></div><h4>${c.merchant} · ${c.title}</h4><p>${c.desc}</p><div class="coupon-bottom"><span class="coupon-price">${c.points}积分</span><button class="btn btn-small ${available >= c.points ? 'btn-primary' : ''}" ${available >= c.points ? '' : 'disabled'} onclick="redeemCoupon('${c.id}')">立即兑换</button></div></article>`).join('');
+      document.getElementById('lifeOrders').innerHTML = userOrders.length ? userOrders.map(o => `<div class="life-order"><div><strong>${o.merchant} · ${o.title}</strong><small>${o.createdAt} · ${o.status === 'REDEEMED' ? '已核销' : '待到店使用'} · 券码 ${o.code}</small></div><div class="life-order-actions"><span class="status ${o.status === 'REDEEMED' ? 'success' : 'pending'}">${o.status === 'REDEEMED' ? '已使用' : '待使用'}</span>${o.status === 'UNUSED' ? `<button class="btn btn-small" onclick="merchantRedeem('${o.id}')">模拟核销</button>` : ''}</div></div>`).join('') : '<div class="empty"><i data-lucide="ticket"></i><div>还没有本地生活券，先兑换一张试试。</div></div>';
+    }
+
+    function renderMerchant() {
+      const merchant = document.getElementById('merchantSelect').value;
+      const purchases = (state.localPurchases || []).filter(p => p.merchant === merchant);
+      const coupons = (state.localLifeOrders || []).filter(o => o.merchant === merchant);
+      const redeemedCoupons = coupons.filter(o => o.status === 'REDEEMED');
+      const pendingCoupons = redeemedCoupons.filter(o => state.ledger.some(l => l.orderId === o.id && l.type === '商家待结算' && l.status === '待结算'));
+      const sales = purchases.reduce((sum, p) => sum + p.amount, 0);
+      const newCustomers = new Set(purchases.filter(p => p.userKey === 'new').map(p => p.userKey)).size;
+      document.getElementById('merchantHeroName').textContent = merchant;
+      document.getElementById('merchantSales').textContent = money(sales);
+      document.getElementById('merchantNewCustomers').textContent = newCustomers;
+      document.getElementById('merchantOrders').textContent = purchases.length;
+      document.getElementById('merchantRedemptions').textContent = redeemedCoupons.length;
+      document.getElementById('merchantDashboardPayable').textContent = money(pendingCoupons.reduce((sum, o) => sum + o.merchantCost, 0));
+      const events = [
+        ...purchases.map(p => ({ at: p.createdAt, title: `到店消费${p.amount}元`, detail: `${p.userKey === 'new' ? '演示新客' : '演示老客'} · 返${p.points}积分`, icon: 'shopping-bag' })),
+        ...coupons.map(c => ({ at: c.createdAt, title: `${c.title}${c.status === 'REDEEMED' ? '已核销' : '待使用'}`, detail: `券面价值¥${c.value} · ${c.status === 'REDEEMED' ? '进入商家待结算' : '等待用户到店'}`, icon: 'ticket-check' }))
+      ].sort((a, b) => b.at.localeCompare(a.at));
+      document.getElementById('merchantEvents').innerHTML = events.length ? events.slice(0, 8).map(e => `<div class="merchant-event"><div><strong>${e.title}</strong><small>${e.at} · ${e.detail}</small></div><i data-lucide="${e.icon}"></i></div>`).join('') : '<div class="empty"><i data-lucide="store"></i><div>还没有商家经营数据，先去本地生活模拟消费。</div></div>';
+    }
+
+    window.focusCoupon = function(couponId) {
+      const coupon = document.getElementById(couponId);
+      if (coupon) coupon.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    window.redeemCoupon = function(couponId) {
+      const coupon = LIFE_COUPONS.find(c => c.id === couponId), key = state.selectedUser;
+      if (!coupon || state.balances[key] < coupon.points) return toast('可用积分不足');
+      state.balances[key] -= coupon.points;
+      const order = { id: uid('C'), userKey: key, merchant: coupon.merchant, title: coupon.title, points: coupon.points, value: coupon.value, merchantCost: Math.round(coupon.value * .7 * 100) / 100, status: 'UNUSED', code: Math.random().toString(36).slice(2,8).toUpperCase(), createdAt: nowText() };
+      state.localLifeOrders = state.localLifeOrders || [];
+      state.localLifeOrders.unshift(order);
+      addLedger(order.id, '积分扣减', `${order.merchant}${order.title}兑换`, 0, 0, '已完成');
+      toast('优惠券兑换成功，到店后点击“模拟核销”');
+      renderAll();
+    };
+
+    window.merchantRedeem = function(orderId) {
+      const order = (state.localLifeOrders || []).find(o => o.id === orderId);
+      if (!order || order.status !== 'UNUSED') return;
+      order.status = 'REDEEMED';
+      addLedger(order.id, '商家待结算', `${order.merchant}优惠券有效核销`, 0, order.merchantCost, '待结算');
+      toast('商家核销成功，已生成待结算流水');
+      renderAll();
+    };
+
+    window.openPurchaseModal = function() {
+      document.getElementById('purchaseAmount').value = 68;
+      document.getElementById('purchaseModal').classList.add('open');
+    };
+
+    function closePurchaseModal() { document.getElementById('purchaseModal').classList.remove('open'); }
+
+    function confirmPurchase() {
+      const amount = Math.floor(Number(document.getElementById('purchaseAmount').value));
+      const merchant = document.getElementById('purchaseMerchant').value;
+      if (!amount || amount < 1) return toast('请输入有效消费金额');
+      const points = amount;
+      const purchase = { id: uid('P'), userKey: state.selectedUser, merchant, amount, points, createdAt: nowText() };
+      state.localPurchases = state.localPurchases || [];
+      state.localPurchases.unshift(purchase);
+      state.balances[state.selectedUser] += points;
+      addLedger(purchase.id, '消费返积分', `${merchant}到店消费${amount}元，按1元=1积分`, 0, 0, '已完成');
+      closePurchaseModal();
+      renderAll();
+      toast(`消费核验成功，已到账${points}积分`);
+    }
+
+    function renderOrders() {
+      document.getElementById('orderTotal').textContent = state.orders.length;
+      document.getElementById('orderPending').textContent = state.orders.filter(o => ['PENDING','TIMEOUT'].includes(o.status)).length;
+      document.getElementById('orderSuccess').textContent = state.orders.filter(o => ['ACTIVATED','SETTLED'].includes(o.status)).length;
+      document.getElementById('orderFailed').textContent = state.orders.filter(o => o.status === 'FAILED').length;
+      const tbody = document.getElementById('orderTable');
+      tbody.innerHTML = state.orders.length ? state.orders.map(o => `<tr><td>${o.id}</td><td>${o.userName}</td><td>${o.productName}</td><td>${o.userType}</td><td>${o.points}</td><td>${o.delivery}</td><td><span class="status ${statusClass(o.status)}">${statusLabel(o.status)}</span></td><td>${o.vendorOrder || '-'}</td><td><button class="btn btn-small" onclick="showOrder('${o.id}')">详情</button></td></tr>`).join('') : `<tr><td colspan="9"><div class="empty">暂无订单，请先在用户端发起兑换。</div></td></tr>`;
+    }
+
+    function renderVendor() {
+      const pending = state.orders.filter(o => ['PENDING','TIMEOUT'].includes(o.status));
+      document.getElementById('vendorPendingTag').textContent = pending.length + '笔';
+      document.getElementById('vendorTable').innerHTML = pending.length ? pending.map(o => {
+        const p = PRODUCTS.find(x => x.id === o.productId), ok = eligible(p, USERS[o.userKey]);
+        return `<tr><td>${o.createdAt}</td><td>${o.id}</td><td>${o.vendorAccount}</td><td>${o.productName}</td><td><span class="tag ${ok ? 'success' : 'danger'}">${ok ? '符合' : '不符合'}</span></td><td><div class="toolbar-actions"><button class="btn btn-primary btn-small" onclick="vendorApprove('${o.id}')">批准</button><button class="btn btn-small" onclick="vendorReject('${o.id}')">拒绝</button><button class="btn btn-small" onclick="vendorTimeout('${o.id}')">超时</button></div></td></tr>`;
+      }).join('') : `<tr><td colspan="6"><div class="empty">暂无待处理请求。</div></td></tr>`;
+    }
+
+    function renderLedger() {
+      const activated = state.orders.filter(o => ['ACTIVATED','SETTLED'].includes(o.status));
+      const payable = activated.reduce((s,o) => s + o.cost, 0);
+      const commission = state.ledger.reduce((s,l) => s + (l.type === '续费佣金' ? l.income : 0), 0);
+      document.getElementById('vendorPayable').textContent = money(payable);
+      document.getElementById('commissionReceivable').textContent = money(commission);
+      document.getElementById('unsettledCount').textContent = state.ledger.filter(l => l.status === '待结算').length;
+      document.getElementById('ledgerTable').innerHTML = state.ledger.length ? state.ledger.map(l => `<tr><td>${l.at}</td><td>${l.id}</td><td>${l.orderId || '-'}</td><td>${l.type}</td><td>${l.summary}</td><td>${l.income ? money(l.income) : '-'}</td><td>${l.expense ? money(l.expense) : '-'}</td><td><span class="status ${l.status === '已结算' ? 'success' : 'pending'}">${l.status}</span></td></tr>`).join('') : `<tr><td colspan="8"><div class="empty">完成一笔兑换后，这里会生成积分与资金流水。</div></td></tr>`;
+    }
+
+    window.openRedeem = function(productId) {
+      selectedProduct = PRODUCTS.find(p => p.id === productId);
+      const user = currentUser();
+      document.getElementById('modalProduct').innerHTML = `<div class="account-box"><div class="account-row"><span>权益商品</span><strong>${selectedProduct.name}</strong></div><div class="account-row"><span>所需积分</span><strong>${selectedProduct.points}</strong></div><div class="account-row"><span>适用用户</span><strong>${eligibilityText(selectedProduct.eligibility)}</strong></div><div class="account-row"><span>当前身份</span><strong>${user.label}</strong></div></div>`;
+      document.getElementById('vendorAccount').value = state.selectedUser === 'new' ? '13800138000' : '13900222216';
+      document.getElementById('deliveryType').value = selectedProduct.fulfillment;
+      const ok = eligible(selectedProduct, user);
+      document.getElementById('eligibilityHint').className = 'callout ' + (ok ? '' : 'warn');
+      document.getElementById('eligibilityHint').textContent = ok ? '提交后系统将冻结积分，并把资格校验请求发送给模拟厂商。' : '当前用户可能不符合该权益资格。仍可提交，用于演示厂商拒绝后自动退款。';
+      document.getElementById('redeemModal').classList.add('open');
+    };
+
+    window.focusProduct = function(productId) {
+      const product = document.getElementById('product-' + productId);
+      if (product) product.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    function closeModal() { document.getElementById('redeemModal').classList.remove('open'); }
+    function confirmRedeem() {
+      if (!selectedProduct) return;
+      const key = state.selectedUser, user = currentUser();
+      if (state.balances[key] < selectedProduct.points) return toast('可用积分不足');
+      state.balances[key] -= selectedProduct.points;
+      state.frozen[key] += selectedProduct.points;
+      const order = { id: uid('O'), userKey: key, userName: user.name, userType: user.type, productId: selectedProduct.id, productName: selectedProduct.name, vendor: selectedProduct.vendor, points: selectedProduct.points, reference: selectedProduct.reference, cost: selectedProduct.cost, delivery: document.getElementById('deliveryType').value, vendorAccount: document.getElementById('vendorAccount').value, status: 'PENDING', createdAt: nowText(), vendorOrder: '', failureReason: '' };
+      state.orders.unshift(order);
+      addLedger(order.id, '积分冻结', `${order.productName}兑换申请`, 0, 0, '处理中');
+      closeModal(); renderAll(); toast('积分已冻结，请到“厂商模拟器”处理请求');
+    }
+
+    window.vendorApprove = function(orderId) {
+      const o = state.orders.find(x => x.id === orderId), p = PRODUCTS.find(x => x.id === o.productId);
+      if (!eligible(p, USERS[o.userKey])) return vendorReject(orderId, '用户资格不符合商品规则');
+      o.status = 'ACTIVATED'; o.vendorOrder = uid('V');
+      state.frozen[o.userKey] -= o.points;
+      state.ledger = state.ledger.filter(l => !(l.orderId === o.id && l.type === '积分冻结'));
+      addLedger(o.id, '积分扣减', `${o.productName}激活成功，扣除${o.points}积分`, 0, 0, '已完成');
+      addLedger(o.id, '厂商应付', `${o.vendor}权益激活成本`, 0, o.cost, '待结算');
+      renderAll(); toast('厂商已批准并回调，权益激活成功');
+    };
+    window.vendorReject = function(orderId, reason = '厂商拒绝：资格或账号校验失败') {
+      const o = state.orders.find(x => x.id === orderId);
+      o.status = 'FAILED'; o.failureReason = reason;
+      state.frozen[o.userKey] -= o.points; state.balances[o.userKey] += o.points;
+      state.ledger = state.ledger.filter(l => !(l.orderId === o.id && l.type === '积分冻结'));
+      addLedger(o.id, '积分退回', `${reason}，退回${o.points}积分`, 0, 0, '已完成');
+      renderAll(); toast('处理失败，冻结积分已自动退回');
+    };
+    window.vendorTimeout = function(orderId) { const o = state.orders.find(x => x.id === orderId); o.status = 'TIMEOUT'; renderAll(); toast('已模拟接口超时，积分继续冻结且未重复发货'); };
+    window.showOrder = function(orderId) { const o = state.orders.find(x => x.id === orderId); alert(`订单：${o.id}\n用户：${o.userName} / ${o.userType}\n商品：${o.productName}\n状态：${statusLabel(o.status)}\n厂商订单：${o.vendorOrder || '暂无'}\n失败原因：${o.failureReason || '无'}`); };
+
+    function simulateRenewal() {
+      const candidates = state.orders.filter(o => ['ACTIVATED','SETTLED'].includes(o.status));
+      if (!candidates.length) return toast('请先完成一笔权益激活');
+      const o = candidates[0], paid = 199, commission = paid * .2;
+      addLedger(o.id, '续费佣金', `${o.userName}在${o.vendor}官网续费，渠道账号归因成功`, commission, 0, '待结算');
+      renderAll(); toast(`已收到厂商续费Webhook，计提佣金${money(commission)}`);
+    }
+    function settle() {
+      const pending = state.ledger.filter(l => l.status === '待结算');
+      if (!pending.length) return toast('当前没有待结算流水');
+      pending.forEach(l => l.status = '已结算');
+      state.orders.filter(o => o.status === 'ACTIVATED').forEach(o => o.status = 'SETTLED');
+      renderAll(); toast('月度对账完成，待结算流水已结清');
+    }
+    function resetDemo() { if (!confirm('确定清空所有演示订单和账本吗？')) return; state = structuredClone(DEFAULT_STATE); saveState(); renderAll(); toast('演示数据已重置'); }
+    function exportCsv() {
+      const rows = [['平台订单','用户','商品','用户类型','积分','交付方式','状态','厂商订单'], ...state.orders.map(o => [o.id,o.userName,o.productName,o.userType,o.points,o.delivery,statusLabel(o.status),o.vendorOrder])];
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v || '').replaceAll('"','""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8'}), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'AI权益订单.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+    function switchView(view) {
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+      document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      document.getElementById('pageTitle').textContent = ({user:'用户兑换',local:'本地生活',merchant:'商家端',operations:'运营订单',vendor:'厂商模拟器',ledger:'账本与结算'})[view];
+      document.getElementById('miniTitle').textContent = ({user:'AI积分权益商城',local:'本地生活',merchant:'商家端',operations:'我的订单',vendor:'厂商处理',ledger:'账本结算'})[view];
+    }
+
+    document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+    document.getElementById('demoUser').addEventListener('change', e => { state.selectedUser = e.target.value; renderAll(); });
+    document.getElementById('merchantSelect').addEventListener('change', renderMerchant);
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    document.getElementById('cancelRedeem').addEventListener('click', closeModal);
+    document.getElementById('confirmRedeem').addEventListener('click', confirmRedeem);
+    document.getElementById('resetBtn').addEventListener('click', resetDemo);
+    document.getElementById('renewalBtn').addEventListener('click', simulateRenewal);
+    document.getElementById('settleBtn').addEventListener('click', settle);
+    document.getElementById('exportBtn').addEventListener('click', exportCsv);
+    document.getElementById('redeemModal').addEventListener('click', e => { if (e.target.id === 'redeemModal') closeModal(); });
+    document.getElementById('closePurchase').addEventListener('click', closePurchaseModal);
+    document.getElementById('cancelPurchase').addEventListener('click', closePurchaseModal);
+    document.getElementById('confirmPurchase').addEventListener('click', confirmPurchase);
+    document.getElementById('purchaseModal').addEventListener('click', e => { if (e.target.id === 'purchaseModal') closePurchaseModal(); });
+    renderAll();
+  </script>
+</body>
+</html>
