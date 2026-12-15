@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI权益积分平台 - 技术原型</title>
+  <link rel="icon" href="data:,">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <style>
     :root {
@@ -119,6 +120,32 @@
     .merchant-event:last-child { border-bottom: 0; }
     .merchant-event strong, .merchant-event small { display: block; }
     .merchant-event small { color: var(--muted); margin-top: 4px; }
+    .task-hero { background: #583b70; color: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+    .task-hero h3 { margin: 0; font-size: 21px; }
+    .task-hero p { margin: 7px 0 0; color: #e7d9ef; line-height: 1.6; font-size: 12px; }
+    .task-progress { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+    .task-progress-track { height: 8px; flex: 1; border-radius: 99px; background: rgba(255,255,255,.2); overflow: hidden; }
+    .task-progress-track span { display: block; width: 38%; height: 100%; border-radius: inherit; background: #f1c86d; }
+    .task-progress strong { font-size: 14px; white-space: nowrap; }
+    .task-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .task-filter { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 99px; padding: 7px 12px; }
+    .task-filter.active { background: var(--primary-soft); color: var(--primary); border-color: #b9ded3; }
+    .task-grid, .template-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .task-card, .template-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 15px; background: var(--surface); }
+    .template-card { width: 100%; color: var(--text); text-align: left; }
+    .task-card-top, .template-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .task-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: #6b4a87; background: #f1eaf7; }
+    .task-card h4, .template-card h4 { margin: 12px 0 5px; font-size: 15px; }
+    .task-card p, .template-card p { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; }
+    .task-card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; }
+    .task-reward { color: #a86512; font-weight: 600; }
+    .template-card.selected { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .publish-preview { background: #f8fafb; border: 1px solid var(--line); border-radius: 6px; padding: 13px; margin-top: 14px; }
+    .publish-preview strong { display: block; margin-bottom: 5px; }
+    .publish-list { display: grid; gap: 9px; }
+    .publish-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 0; }
+    .publish-item:last-child { border-bottom: 0; }
+    .publish-item small { display: block; color: var(--muted); margin-top: 4px; }
     .tag { display: inline-flex; align-items: center; min-height: 23px; padding: 0 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-size: 11px; }
     .tag.success { background: var(--primary-soft); color: var(--primary); }
     .tag.warn { background: var(--accent-soft); color: #945b0e; }
@@ -193,17 +220,17 @@
       .mini-capsule { justify-self: end; width: 65px; height: 30px; border: 1px solid #d5dade; border-radius: 18px; display: flex; align-items: center; justify-content: space-evenly; color: #313b40; background: rgba(255,255,255,.8); }
       .mini-capsule svg { width: 15px; }
       .mini-capsule span { width: 1px; height: 16px; background: #dde2e5; }
-      .mobile-nav { display: grid; grid-template-columns: repeat(6, 1fr); background: rgba(255,255,255,.97); border-top: 1px solid var(--line); padding: 6px 2px max(6px, env(safe-area-inset-bottom)); position: fixed; inset: auto 0 0; z-index: 12; box-shadow: 0 -8px 20px rgba(30,50,60,.06); }
+      .mobile-nav { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(255,255,255,.97); border-top: 1px solid var(--line); padding: 6px 2px max(6px, env(safe-area-inset-bottom)); position: fixed; inset: auto 0 0; z-index: 12; box-shadow: 0 -8px 20px rgba(30,50,60,.06); }
       .mobile-nav button { min-height: 50px; border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; }
       .mobile-nav button svg { width: 20px; height: 20px; }
       .mobile-nav button.active { color: var(--primary); }
       .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .grid-2 { grid-template-columns: 1fr; }
-      .content { padding-bottom: 92px; }
+      .content { padding-bottom: 132px; }
     }
     @media (max-width: 640px) {
       body { background: #f4f6f7; }
-      .content { padding: 15px 12px 92px; }
+      .content { padding: 15px 12px 132px; }
       #view-user .toolbar { display: block; margin-bottom: 10px; }
       #view-user .toolbar > div:first-child { display: none; }
       #view-user .toolbar-actions { display: block; }
@@ -227,6 +254,7 @@
       .stat-note { line-height: 1.45; }
       .catalog, .ledger, .form-grid { grid-template-columns: 1fr; }
       .coupon-grid { grid-template-columns: 1fr; }
+      .task-grid, .template-grid { grid-template-columns: 1fr; }
       .panel { border-radius: 7px; }
       .panel-head { padding: 14px; }
       .panel-body { padding: 12px; }
@@ -286,12 +314,14 @@
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-mark"><i data-lucide="sparkles"></i></div>
-        <div><strong>AI权益平台</strong><small>技术原型 v0.1</small></div>
+        <div><strong>AI权益平台</strong><small>技术原型 v0.2</small></div>
       </div>
       <nav class="nav" id="desktopNav">
         <button class="active" data-view="user"><i data-lucide="shopping-bag"></i>用户兑换</button>
+        <button data-view="tasks"><i data-lucide="trophy"></i>任务中心</button>
         <button data-view="local"><i data-lucide="utensils"></i>本地生活</button>
         <button data-view="merchant"><i data-lucide="store"></i>商家端</button>
+        <button data-view="publish"><i data-lucide="wand-sparkles"></i>自助发布</button>
         <button data-view="operations"><i data-lucide="clipboard-list"></i>运营订单</button>
         <button data-view="vendor"><i data-lucide="building-2"></i>厂商模拟器</button>
         <button data-view="ledger"><i data-lucide="landmark"></i>账本与结算</button>
@@ -311,11 +341,10 @@
       </header>
       <nav class="mobile-nav" id="mobileNav">
         <button class="active" data-view="user"><i data-lucide="store"></i><span>权益商城</span></button>
+        <button data-view="tasks"><i data-lucide="trophy"></i><span>任务中心</span></button>
         <button data-view="local"><i data-lucide="utensils"></i><span>本地生活</span></button>
         <button data-view="merchant"><i data-lucide="store"></i><span>商家端</span></button>
-        <button data-view="operations"><i data-lucide="receipt-text"></i><span>我的订单</span></button>
-        <button data-view="vendor"><i data-lucide="building-2"></i><span>厂商处理</span></button>
-        <button data-view="ledger"><i data-lucide="wallet-cards"></i><span>账本结算</span></button>
+        <button data-view="publish"><i data-lucide="wand-sparkles"></i><span>自助发布</span></button>
       </nav>
 
       <div class="content">
@@ -366,6 +395,21 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <section class="view" id="view-tasks">
+          <div class="toolbar">
+            <div><h2>任务中心</h2><p>完成真实消费、AI体验和组队任务，解锁更多数字权益。</p></div>
+            <div class="toolbar-actions"><span class="tag warn">本季主题：AI生活探索</span></div>
+          </div>
+          <div class="task-hero">
+            <h3>今天也来完成一个小任务</h3>
+            <p>把消费、AI工具和本地生活连起来，任务完成后积分自动到账。</p>
+            <div class="task-progress"><div class="task-progress-track"><span id="taskSeasonProgress"></span></div><strong id="taskSeasonText">2 / 5 已完成</strong></div>
+          </div>
+          <div class="task-filters"><button class="task-filter active" type="button" data-task-filter="全部">全部</button><button class="task-filter" type="button" data-task-filter="到店任务">到店任务</button><button class="task-filter" type="button" data-task-filter="AI任务">AI任务</button><button class="task-filter" type="button" data-task-filter="组队任务">组队任务</button></div>
+          <div class="task-grid" id="taskGrid"></div>
+          <div class="panel" style="margin-top:16px"><div class="panel-head"><h3>我的任务记录</h3><span class="tag success" id="taskDoneTag">2项已完成</span></div><div class="panel-body"><div class="publish-list" id="taskHistory"></div></div></div>
         </section>
 
         <section class="view" id="view-local">
@@ -435,6 +479,33 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <section class="view" id="view-publish">
+          <div class="toolbar">
+            <div><h2>自助发布</h2><p>商家和AI权益厂商选择模板、填写规则，平台自动生成任务和结算。</p></div>
+            <div class="toolbar-actions"><select id="publisherRole" aria-label="发布方类型"><option value="MERCHANT">我是本地商家</option><option value="AI_VENDOR">我是AI权益厂商</option></select></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3>选择活动模板</h3><span class="tag" id="templateRoleTag">商家模板</span></div>
+              <div class="panel-body"><div class="template-grid" id="templateGrid"></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>活动参数</h3><span class="tag success">自动生成任务</span></div>
+              <div class="panel-body">
+                <div class="form-grid">
+                  <label>活动名称<input id="publishTitle" value="消费满额，积分换AI权益"></label>
+                  <label>奖励积分<input id="publishReward" type="number" min="1" value="100"></label>
+                  <label>每日库存<input id="publishStock" type="number" min="1" value="100"></label>
+                  <label>适用对象<select id="publishAudience"><option>新老用户</option><option>仅新用户</option><option>仅老用户</option></select></label>
+                </div>
+                <div class="publish-preview" id="publishPreview"><strong>任务预览</strong><span>消费满100元，获得100积分，可兑换AI权益或本地生活券。</span></div>
+                <button class="btn btn-primary" style="margin-top:14px" id="publishTaskBtn"><i data-lucide="rocket"></i>发布任务</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:16px"><div class="panel-head"><h3>已发布活动</h3><span class="tag" id="publishedCount">0项</span></div><div class="panel-body"><div class="publish-list" id="publishedList"></div></div></div>
         </section>
 
         <section class="view" id="view-operations">
@@ -538,14 +609,36 @@
       { id: 'carwash-coupon', merchant: '洁车工坊', title: '洗车优惠券', desc: '普通洗车立减20元，每人限用一张。', points: 220, value: 20, icon: 'car-front' }
     ];
 
+    const TASKS = [
+      { id: 'store-spend', category: '到店任务', title: '到店消费任务', desc: '在合作商家实际消费满100元，获得积分奖励。', reward: 100, icon: 'utensils', action: '模拟完成' },
+      { id: 'ai-experience', category: 'AI任务', title: 'AI权益体验任务', desc: '完成一次AI权益激活，认识一个新工具。', reward: 80, icon: 'sparkles', action: '领取奖励' },
+      { id: 'city-explore', category: '到店任务', title: '城市探索任务', desc: '完成3家不同商户消费，解锁城市探索徽章。', reward: 180, icon: 'map-pin', action: '领取奖励' },
+      { id: 'team-unlock', category: '组队任务', title: '组队解锁任务', desc: '邀请2位朋友一起完成任务，解锁稀有AI权益。', reward: 240, icon: 'users-round', action: '模拟组队' },
+      { id: 'share-story', category: 'AI任务', title: '分享AI生活成果', desc: '分享一次AI工具使用成果，获得额外积分。', reward: 60, icon: 'share-2', action: '领取奖励' }
+    ];
+
+    const PUBLISH_TEMPLATES = {
+      MERCHANT: [
+        { id: 'merchant-spend', title: '消费返积分', desc: '按实际消费金额自动奖励积分。', icon: 'coins', titleValue: '消费满额，获得积分', reward: 100, stock: 100, preview: '消费满100元，获得100积分，可兑换AI权益或餐饮券。' },
+        { id: 'merchant-new', title: '新客专享券', desc: '只对首次到店用户发放优惠券。', icon: 'user-round-plus', titleValue: '新客到店专享券', reward: 150, stock: 50, preview: '首次到店消费满60元，获得150积分和一张新客券。' },
+        { id: 'merchant-offpeak', title: '低峰时段挑战', desc: '把工作日空闲时段转化为到店任务。', icon: 'clock-3', titleValue: '工作日下午茶任务', reward: 120, stock: 80, preview: '周一至周五14:00—17:00到店，消费满30元获得120积分。' }
+      ],
+      AI_VENDOR: [
+        { id: 'ai-trial', title: '新客体验任务', desc: '用体验权益换取注册和首次激活。', icon: 'sparkles', titleValue: 'AI工具7天体验', reward: 80, stock: 200, preview: '完成注册并激活AI工具，获得7天体验和80积分。' },
+        { id: 'ai-recharge', title: 'Token充值返积分', desc: '按充值金额赠送积分，促进首次付费。', icon: 'gauge', titleValue: 'Token充值返积分', reward: 120, stock: 100, preview: '首次充值满49元，获得120积分，后续续费可持续归因。' },
+        { id: 'ai-team', title: '组队解锁权益', desc: '通过多人完成任务降低单个用户获客成本。', icon: 'users-round', titleValue: '组队解锁AI会员', reward: 200, stock: 60, preview: '3人完成激活任务，全部获得AI会员和200积分。' }
+      ]
+    };
+
     const USERS = {
       new: { id: 'U1001', name: '方龙', phone: '138****8000', type: 'NEW_UNREGISTERED', label: '新用户', points: 1200 },
       old: { id: 'U1002', name: '陈晓', phone: '139****2216', type: 'EXISTING_PAID', label: '已付费老用户', points: 1200 }
     };
 
-    const DEFAULT_STATE = { selectedUser: 'new', balances: { new: 1200, old: 1200 }, frozen: { new: 0, old: 0 }, orders: [], localLifeOrders: [], localPurchases: [], ledger: [], settled: false };
+    const DEFAULT_STATE = { selectedUser: 'new', balances: { new: 1200, old: 1200 }, frozen: { new: 0, old: 0 }, orders: [], localLifeOrders: [], localPurchases: [], completedTasks: ['ai-experience', 'city-explore'], teamInvites: 0, publishedTasks: [], ledger: [], settled: false };
     let state = loadState();
     let selectedProduct = null;
+    let activeTaskFilter = '全部';
 
     function loadState() {
       try { return { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem('aiRightsPrototype') || '{}') }; }
@@ -572,7 +665,7 @@
     }
 
     function renderAll() {
-      renderUser(); renderLocalLife(); renderMerchant(); renderOrders(); renderVendor(); renderLedger(); saveState();
+      renderUser(); renderTasks(); renderLocalLife(); renderMerchant(); renderPublish(); renderOrders(); renderVendor(); renderLedger(); saveState();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -596,6 +689,73 @@
       }).join('');
       const recent = state.orders.filter(o => o.userKey === state.selectedUser).slice(0,4);
       document.getElementById('userTimeline').innerHTML = recent.length ? recent.map(o => `<div class="timeline-item"><div class="timeline-mark"><span class="dot ${['ACTIVATED','SETTLED'].includes(o.status) ? 'ok' : ''}"></span></div><div class="timeline-content"><strong>${o.productName} · ${statusLabel(o.status)}</strong><small>${o.createdAt}<br>${o.status === 'FAILED' ? o.failureReason : o.vendorOrder || '等待厂商回调'}</small></div></div>`).join('') : `<div class="empty"><i data-lucide="history"></i><div>还没有兑换记录</div></div>`;
+    }
+
+    function renderTasks() {
+      const completed = state.completedTasks || [];
+      const allTasks = [...TASKS, ...(state.publishedTasks || [])];
+      const visibleTasks = activeTaskFilter === '全部' ? allTasks : allTasks.filter(task => task.category === activeTaskFilter);
+      document.getElementById('taskSeasonText').textContent = `${completed.length} / ${allTasks.length} 已完成`;
+      document.getElementById('taskSeasonProgress').style.width = Math.min(100, completed.length / allTasks.length * 100) + '%';
+      document.getElementById('taskDoneTag').textContent = completed.length + '项已完成';
+      document.querySelectorAll('[data-task-filter]').forEach(button => button.classList.toggle('active', button.dataset.taskFilter === activeTaskFilter));
+      document.getElementById('taskGrid').innerHTML = visibleTasks.map(task => {
+        const done = completed.includes(task.id);
+        const actionText = task.id === 'team-unlock' && !done ? `邀请好友 ${state.teamInvites || 0}/2` : task.action;
+        return `<article class="task-card"><div class="task-card-top"><span class="task-icon"><i data-lucide="${task.icon}"></i></span><span class="tag ${done ? 'success' : ''}">${done ? '已完成' : task.category}</span></div><h4>${task.title}</h4><p>${task.desc}</p><div class="task-card-bottom"><span class="task-reward">+${task.reward}积分</span><button class="btn btn-small ${done ? '' : 'btn-primary'}" ${done ? 'disabled' : ''} onclick="completeTask('${task.id}')">${done ? '已领取' : actionText}</button></div></article>`;
+      }).join('');
+      const history = completed.map(id => allTasks.find(t => t.id === id)).filter(Boolean);
+      document.getElementById('taskHistory').innerHTML = history.length ? history.map(task => `<div class="publish-item"><div><strong>${task.title}</strong><small>已完成 · 获得${task.reward}积分</small></div><span class="tag success">已到账</span></div>`).join('') : '<div class="empty">还没有完成任务，先选一个开始。</div>';
+    }
+
+    window.completeTask = function(taskId) {
+      const task = [...TASKS, ...(state.publishedTasks || [])].find(t => t.id === taskId), completed = state.completedTasks || [];
+      if (!task || completed.includes(taskId)) return;
+      if (taskId === 'team-unlock' && (state.teamInvites || 0) < 2) {
+        state.teamInvites = (state.teamInvites || 0) + 1;
+        if (state.teamInvites < 2) { renderAll(); return toast('已邀请1位好友，还差1位即可解锁'); }
+      }
+      completed.push(taskId);
+      state.completedTasks = completed;
+      state.balances[state.selectedUser] += task.reward;
+      addLedger('T' + task.id, '任务奖励', `${task.title}完成奖励`, 0, 0, '已完成');
+      renderAll();
+      toast(`任务完成，已到账${task.reward}积分`);
+    };
+
+    function renderPublish() {
+      const role = document.getElementById('publisherRole').value;
+      const templates = PUBLISH_TEMPLATES[role];
+      const selectedId = document.getElementById('templateGrid').dataset.selected || templates[0].id;
+      const selected = templates.find(t => t.id === selectedId) || templates[0];
+      document.getElementById('templateRoleTag').textContent = role === 'MERCHANT' ? '商家模板' : 'AI厂商模板';
+      document.getElementById('templateGrid').dataset.selected = selected.id;
+      document.getElementById('templateGrid').innerHTML = templates.map(t => `<button type="button" class="template-card ${t.id === selected.id ? 'selected' : ''}" data-template="${t.id}"><div class="template-card-top"><span class="task-icon"><i data-lucide="${t.icon}"></i></span><span class="tag">模板</span></div><h4>${t.title}</h4><p>${t.desc}</p></button>`).join('');
+      document.getElementById('publishTitle').value = selected.titleValue;
+      document.getElementById('publishReward').value = selected.reward;
+      document.getElementById('publishStock').value = selected.stock;
+      document.getElementById('publishPreview').innerHTML = `<strong>任务预览</strong><span>${selected.preview}</span>`;
+      document.getElementById('publishedCount').textContent = (state.publishedTasks || []).length + '项';
+      document.getElementById('publishedList').innerHTML = state.publishedTasks && state.publishedTasks.length ? state.publishedTasks.map(t => `<div class="publish-item"><div><strong>${t.title}</strong><small>${t.role === 'MERCHANT' ? '商家活动' : 'AI权益活动'} · +${t.reward}积分 · 库存${t.stock}</small></div><span class="tag success">已发布</span></div>`).join('') : '<div class="empty">选择模板并发布第一个活动。</div>';
+      document.querySelectorAll('[data-template]').forEach(btn => btn.addEventListener('click', () => { document.getElementById('templateGrid').dataset.selected = btn.dataset.template; renderPublish(); }));
+    }
+
+    function publishTask() {
+      const role = document.getElementById('publisherRole').value;
+      const task = { id: uid('PT'), role, title: document.getElementById('publishTitle').value || '未命名活动', reward: Number(document.getElementById('publishReward').value) || 0, stock: Number(document.getElementById('publishStock').value) || 0, category: role === 'MERCHANT' ? '到店任务' : 'AI任务', desc: role === 'MERCHANT' ? '商家自助发布的本地生活任务。' : 'AI权益厂商自助发布的体验任务。', icon: role === 'MERCHANT' ? 'store' : 'sparkles', action: '模拟完成', createdAt: nowText() };
+      if (!task.reward || !task.stock) return toast('请填写有效的积分和库存');
+      state.publishedTasks = state.publishedTasks || [];
+      state.publishedTasks.unshift(task);
+      renderAll();
+      toast('活动已发布，平台自动生成任务页面');
+    }
+
+    function updatePublishPreview() {
+      const title = document.getElementById('publishTitle').value || '未命名活动';
+      const reward = Number(document.getElementById('publishReward').value) || 0;
+      const stock = Number(document.getElementById('publishStock').value) || 0;
+      const audience = document.getElementById('publishAudience').value;
+      document.getElementById('publishPreview').innerHTML = `<strong>任务预览</strong><span>${title}，奖励${reward}积分，每日限量${stock}份，适用于${audience}。</span>`;
     }
 
     function renderLocalLife() {
@@ -785,13 +945,17 @@
     function switchView(view) {
       document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
       document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-      document.getElementById('pageTitle').textContent = ({user:'用户兑换',local:'本地生活',merchant:'商家端',operations:'运营订单',vendor:'厂商模拟器',ledger:'账本与结算'})[view];
-      document.getElementById('miniTitle').textContent = ({user:'AI积分权益商城',local:'本地生活',merchant:'商家端',operations:'我的订单',vendor:'厂商处理',ledger:'账本结算'})[view];
+      document.getElementById('pageTitle').textContent = ({user:'用户兑换',tasks:'任务中心',local:'本地生活',merchant:'商家端',publish:'自助发布',operations:'运营订单',vendor:'厂商模拟器',ledger:'账本与结算'})[view];
+      document.getElementById('miniTitle').textContent = ({user:'AI积分权益商城',tasks:'任务中心',local:'本地生活',merchant:'商家端',publish:'自助发布',operations:'我的订单',vendor:'厂商处理',ledger:'账本结算'})[view];
     }
 
     document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+    document.querySelectorAll('[data-task-filter]').forEach(btn => btn.addEventListener('click', () => { activeTaskFilter = btn.dataset.taskFilter; renderTasks(); if (window.lucide) lucide.createIcons(); }));
     document.getElementById('demoUser').addEventListener('change', e => { state.selectedUser = e.target.value; renderAll(); });
     document.getElementById('merchantSelect').addEventListener('change', renderMerchant);
+    document.getElementById('publisherRole').addEventListener('change', () => { document.getElementById('templateGrid').dataset.selected = ''; renderPublish(); if (window.lucide) lucide.createIcons(); });
+    document.getElementById('publishTaskBtn').addEventListener('click', publishTask);
+    ['publishTitle','publishReward','publishStock','publishAudience'].forEach(id => document.getElementById(id).addEventListener('input', updatePublishPreview));
     document.getElementById('closeModal').addEventListener('click', closeModal);
     document.getElementById('cancelRedeem').addEventListener('click', closeModal);
     document.getElementById('confirmRedeem').addEventListener('click', confirmRedeem);
