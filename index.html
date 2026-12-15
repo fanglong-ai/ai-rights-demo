@@ -111,6 +111,13 @@
     .merchant-hero-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
     .merchant-hero-row strong { display: block; font-size: 25px; }
     .merchant-hero-row small { color: #bdd6cf; }
+    .merchant-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: -6px 0 16px; }
+    .merchant-action { min-height: 66px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 12px; color: var(--text); display: flex; align-items: center; gap: 10px; text-align: left; }
+    .merchant-action:hover { border-color: #9bbab0; background: #f7fbf9; }
+    .merchant-action svg { width: 20px; color: var(--primary); flex: 0 0 auto; }
+    .merchant-action strong, .merchant-action small { display: block; }
+    .merchant-action small { color: var(--muted); margin-top: 3px; }
+    .merchant-action .action-count { margin-left: auto; color: var(--accent); font-weight: 700; white-space: nowrap; }
     .merchant-panel-note { display: grid; gap: 10px; }
     .merchant-rule { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
     .merchant-rule:last-child { border-bottom: 0; }
@@ -306,6 +313,8 @@
       .mall-category:nth-child(4) .mall-category-icon { background: #eeebf7; color: #66549a; }
       .mall-category svg { width: 19px; }
       #view-user .panel-head h3::before { content: "热兑 · "; color: var(--accent); }
+      .merchant-actions { grid-template-columns: 1fr; }
+      .merchant-action { min-height: 58px; }
     }
   </style>
 </head>
@@ -457,11 +466,20 @@
             <p>平台把AI权益用户带到店，商家按有效核销和实际消费评估营销效果。</p>
             <div class="merchant-hero-row"><div><small>本期带来实际消费</small><strong id="merchantSales">¥0.00</strong></div><span class="tag success">按有效结果结算</span></div>
           </div>
+          <div class="merchant-actions" aria-label="商家经营管理">
+            <button class="merchant-action" type="button" onclick="document.getElementById('merchantRedeemPanel').scrollIntoView({behavior:'smooth',block:'start'})"><i data-lucide="scan-line"></i><span><strong>订单核销</strong><small>验证券码并生成结算流水</small></span><span class="action-count" id="merchantPendingCount">0笔</span></button>
+            <button class="merchant-action" type="button" onclick="switchView('ledger')"><i data-lucide="badge-dollar-sign"></i><span><strong>返佣结算看板</strong><small>查看续费返佣和待结算金额</small></span></button>
+            <button class="merchant-action" type="button" onclick="switchView('operations')"><i data-lucide="clipboard-list"></i><span><strong>AI权益订单</strong><small>查看兑换、激活和退款状态</small></span></button>
+          </div>
           <div class="stats">
             <div class="stat"><div class="stat-label">有效新客<i data-lucide="user-round-plus"></i></div><div class="stat-value" id="merchantNewCustomers">0</div><div class="stat-note">完成真实消费的演示新客</div></div>
             <div class="stat"><div class="stat-label">消费笔数<i data-lucide="receipt"></i></div><div class="stat-value" id="merchantOrders">0</div><div class="stat-note">已核验的到店订单</div></div>
             <div class="stat"><div class="stat-label">优惠券核销<i data-lucide="ticket-check"></i></div><div class="stat-value" id="merchantRedemptions">0</div><div class="stat-note">用户实际到店使用</div></div>
             <div class="stat"><div class="stat-label">商家待结算<i data-lucide="wallet-cards"></i></div><div class="stat-value" id="merchantDashboardPayable">¥0</div><div class="stat-note">平台按有效核销计提</div></div>
+          </div>
+          <div class="panel" id="merchantRedeemPanel" style="margin-bottom:16px">
+            <div class="panel-head"><h3>到店券核销管理</h3><span class="tag warn" id="merchantPendingTag">0笔待核销</span></div>
+            <div class="panel-body"><div class="life-orders" id="merchantCouponQueue"></div></div>
           </div>
           <div class="grid-2">
             <div class="panel">
@@ -549,7 +567,7 @@
 
         <section class="view" id="view-ledger">
           <div class="toolbar">
-            <div><h2>账本与结算</h2><p>把积分流水、厂商应付和后续分佣串到同一订单。</p></div>
+            <div><h2>返佣与结算看板</h2><p>把积分流水、厂商应付和后续返佣串到同一订单。</p></div>
             <div class="toolbar-actions"><button class="btn btn-primary" id="renewalBtn"><i data-lucide="badge-dollar-sign"></i>模拟用户后续续费</button></div>
           </div>
           <div class="ledger">
@@ -787,6 +805,10 @@
       document.getElementById('merchantOrders').textContent = purchases.length;
       document.getElementById('merchantRedemptions').textContent = redeemedCoupons.length;
       document.getElementById('merchantDashboardPayable').textContent = money(pendingCoupons.reduce((sum, o) => sum + o.merchantCost, 0));
+      const unusedCoupons = coupons.filter(o => o.status === 'UNUSED');
+      document.getElementById('merchantPendingCount').textContent = unusedCoupons.length + '笔';
+      document.getElementById('merchantPendingTag').textContent = unusedCoupons.length + '笔待核销';
+      document.getElementById('merchantCouponQueue').innerHTML = coupons.length ? coupons.map(o => `<div class="life-order"><div><strong>${o.title}</strong><small>${o.createdAt} · 券码 ${o.code} · 券面价值¥${o.value}</small></div><div class="life-order-actions"><span class="status ${o.status === 'REDEEMED' ? 'success' : 'pending'}">${o.status === 'REDEEMED' ? '已核销' : '待核销'}</span>${o.status === 'UNUSED' ? `<button class="btn btn-small btn-primary" onclick="merchantRedeem('${o.id}')">确认核销</button>` : ''}</div></div>`).join('') : '<div class="empty"><i data-lucide="scan-line"></i><div>当前没有待核销券。可先到“本地生活”兑换一张商家券。</div></div>';
       const events = [
         ...purchases.map(p => ({ at: p.createdAt, title: `到店消费${p.amount}元`, detail: `${p.userKey === 'new' ? '演示新客' : '演示老客'} · 返${p.points}积分`, icon: 'shopping-bag' })),
         ...coupons.map(c => ({ at: c.createdAt, title: `${c.title}${c.status === 'REDEEMED' ? '已核销' : '待使用'}`, detail: `券面价值¥${c.value} · ${c.status === 'REDEEMED' ? '进入商家待结算' : '等待用户到店'}`, icon: 'ticket-check' }))
@@ -945,8 +967,8 @@
     function switchView(view) {
       document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
       document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-      document.getElementById('pageTitle').textContent = ({user:'用户兑换',tasks:'任务中心',local:'本地生活',merchant:'商家端',publish:'自助发布',operations:'运营订单',vendor:'厂商模拟器',ledger:'账本与结算'})[view];
-      document.getElementById('miniTitle').textContent = ({user:'AI积分权益商城',tasks:'任务中心',local:'本地生活',merchant:'商家端',publish:'自助发布',operations:'我的订单',vendor:'厂商处理',ledger:'账本结算'})[view];
+      document.getElementById('pageTitle').textContent = ({user:'用户兑换',tasks:'任务中心',local:'本地生活',merchant:'商家端',publish:'自助发布',operations:'运营订单',vendor:'厂商模拟器',ledger:'返佣与结算'})[view];
+      document.getElementById('miniTitle').textContent = ({user:'AI积分权益商城',tasks:'任务中心',local:'本地生活',merchant:'商家端',publish:'自助发布',operations:'我的订单',vendor:'厂商处理',ledger:'返佣结算'})[view];
     }
 
     document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
